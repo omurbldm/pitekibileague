@@ -790,6 +790,7 @@ const pushToggleButton=document.getElementById("pushToggleButton");
 const pushStatus=document.getElementById("pushStatus");
 let pushMessaging=null;
 let pushEnabled=false;
+let pushForegroundListenerInstalled=false;
 
 function setPushStatus(message,enabled=false){
 pushEnabled=enabled;
@@ -836,6 +837,7 @@ return;
 if(!auth.currentUser)await signInAnonymously(auth);
 await registerPushToken({token});
 setPushStatus("Bu cihaz yayın bildirimlerine abone.",true);
+if(!pushForegroundListenerInstalled){
 onMessage(pushMessaging,payload=>{
 const data=payload.data||{};
 new Notification(data.title||"Pit Ekibi League",{
@@ -843,6 +845,8 @@ body:data.body||"Canlı yayın başladı.",
 data:{url:data.url||"https://pitekibileague.pages.dev/#live"}
 });
 });
+pushForegroundListenerInstalled=true;
+}
 }catch(error){
 console.error("Push subscription status error:",error);
 setPushStatus("Abonelik kontrol edilemedi: "+(error.message||"Firebase bağlantı hatası"));
