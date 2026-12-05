@@ -7,7 +7,7 @@ This branch adds browser opt-in, Firebase Cloud Messaging (FID-based registratio
 1. Open Firebase Console → Project settings → Cloud Messaging.
 2. Under Web Push certificates, generate a key pair. Copy the **public key** only.
 3. Open Firebase Console → Project settings → Service accounts → Generate new private key. Keep the downloaded JSON private; do not commit it or paste it into chat.
-4. In Google Cloud Console, ensure the Firebase Cloud Messaging API is enabled for project `pit-ekibi-live`. The service account must have permission to send FCM messages (Firebase Cloud Messaging API Admin / `cloudmessaging.messages.create`).
+4. In Google Cloud Console, ensure both the Firebase Cloud Messaging API and the FCM Registration API are enabled for project `pit-ekibi-live`. The service account must have permission to send FCM messages (Firebase Cloud Messaging API Admin / `cloudmessaging.messages.create`).
 
 ## One-time Cloudflare Pages setup
 
