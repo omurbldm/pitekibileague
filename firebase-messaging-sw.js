@@ -20,8 +20,6 @@ messaging.onBackgroundMessage((payload) => {
   const title = data.title || "Pit Ekibi League";
   const options = {
     body: data.body || "Canlı yayın başladı.",
-    icon: "/images/favicon.png",
-    badge: "/images/favicon.png",
     tag: data.eventId ? "live-start-" + data.eventId : "live-start",
     renotify: false,
     data: { url: data.url || "https://pitekibileague.pages.dev/#live" }
