@@ -86,7 +86,7 @@ exports.notifyLiveStarted = onValueUpdated(
         if (value && typeof value.token === "string") {
           targets.push({
             token: value.token,
-            path: tokenSnapshot.ref.toString()
+            path: `pushTokens/${userSnapshot.key}/${tokenSnapshot.key}`
           });
         }
       });
