@@ -1,0 +1,16 @@
+{
+  "name": "pit-ekibi-live-functions",
+  "private": true,
+  "description": "Server-side FCM token management and live-start notifications for Pit Ekibi League.",
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "lint": "node --check index.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.4.0",
+    "firebase-functions": "^6.4.0"
+  }
+}
