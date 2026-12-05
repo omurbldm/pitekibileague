@@ -4,7 +4,7 @@
   "description": "Server-side FCM token management and live-start notifications for Pit Ekibi League.",
   "main": "index.js",
   "engines": {
-    "node": "20"
+    "node": "22"
   },
   "scripts": {
     "lint": "node --check index.js"
