@@ -891,16 +891,15 @@ console.warn("Could not remove inactive push registration:",error);
 onMessage(messaging,payload=>{
 const data=payload.data||{};
 if(Notification.permission!=="granted")return;
-const notification=new Notification(data.title||"PIT EKIBI LEAGUE",{
+navigator.serviceWorker.ready.then(registration=>{
+return registration.showNotification(data.title||"PIT EKIBI LEAGUE",{
 body:data.body||"The race session has started.",
 icon:"/images/ferrari.png",
-tag:"pit-ekibi-live-session"
+badge:"/images/ferrari.png",
+tag:"pit-ekibi-live-session",
+data:{url:data.url||"/#live"}
 });
-notification.onclick=()=>{
-window.focus();
-window.location.href=data.url||"/#live";
-notification.close();
-};
+}).catch(error=>console.warn("Could not display foreground notification:",error));
 });
 pushListenersAttached=true;
 }
