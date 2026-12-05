@@ -9,7 +9,7 @@ The site uses Firebase Cloud Messaging with the existing Firebase project. Fireb
 3. In **App Check**, register the web app with reCAPTCHA v3, copy the site key to `FIREBASE_APP_CHECK_SITE_KEY` in `index.html`, and enable enforcement for Cloud Functions. Both token callables also enforce App Check on the server.
 4. In **Authentication → Sign-in method**, enable **Anonymous**. The callable functions require Firebase Auth and associate each device with its anonymous account.
 5. In **Realtime Database → Rules**, keep direct client writes to `pushTokens` and `pushEventClaims` denied. The Admin SDK bypasses client rules and the Functions manage these paths.
-6. Upgrade the Firebase project to the **Blaze** plan and enable the Cloud Functions, Cloud Build, and Artifact Registry APIs if Firebase requests it. Cloud Functions deployment requires billing, even when usage stays within included no-cost quotas.
+6. Have the Firebase project owner review billing, then upgrade to the **Blaze** plan and enable the Cloud Functions, Cloud Build, and Artifact Registry APIs if Firebase requests it. Functions deployment requires a billing account; pay-as-you-go charges can apply, so set a budget alert before enabling it.
 
 ## Deploy
 
