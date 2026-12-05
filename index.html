@@ -731,6 +731,7 @@ import {getDatabase,ref,set,update,remove,onValue,serverTimestamp,push,query,ord
 import {getAuth,signInWithEmailAndPassword,signInAnonymously,signOut} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import {getMessaging,isSupported,getToken,deleteToken,onMessage} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-messaging.js";
 import {getFunctions,httpsCallable} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-functions.js";
+import {initializeAppCheck,ReCaptchaV3Provider} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app-check.js";
 
 const firebaseConfig={
 apiKey:"AIzaSyCtxBohdFdm9pm6yVlX9KGm5PoCuTpTrc4",
@@ -746,6 +747,10 @@ measurementId:"G-W10071D4M7"
 const app=initializeApp(firebaseConfig);
 const database=getDatabase(app);
 const auth=getAuth(app);
+const FIREBASE_APP_CHECK_SITE_KEY="PASTE_FIREBASE_APP_CHECK_SITE_KEY_HERE";
+if(FIREBASE_APP_CHECK_SITE_KEY!=="PASTE_FIREBASE_APP_CHECK_SITE_KEY_HERE"){
+initializeAppCheck(app,{provider:new ReCaptchaV3Provider(FIREBASE_APP_CHECK_SITE_KEY),isTokenAutoRefreshEnabled:true});
+}
 const functions=getFunctions(app,"us-central1");
 const registerPushToken=httpsCallable(functions,"registerPushToken");
 const removePushToken=httpsCallable(functions,"removePushToken");
@@ -818,9 +823,9 @@ pushToggleButton.disabled=true;
 setPushStatus("Bildirim izni tarayıcı ayarlarında kapalı.");
 return;
 }
-if(FCM_VAPID_PUBLIC_KEY==="PASTE_FIREBASE_WEB_PUSH_PUBLIC_KEY_HERE"){
+if(FCM_VAPID_PUBLIC_KEY==="PASTE_FIREBASE_WEB_PUSH_PUBLIC_KEY_HERE"||FIREBASE_APP_CHECK_SITE_KEY==="PASTE_FIREBASE_APP_CHECK_SITE_KEY_HERE"){
 pushToggleButton.disabled=true;
-setPushStatus("Firebase Web Push VAPID public key yapılandırılmalı.");
+setPushStatus("Firebase VAPID public key ve App Check site key yapılandırılmalı.");
 return;
 }
 pushToggleButton.disabled=false;
@@ -878,7 +883,7 @@ console.error("Push subscription action error:",error);
 setPushStatus("Bildirim ayarı kaydedilemedi: "+(error.message||"Firebase bağlantı hatası"));
 }finally{
 pushToggleButton.disabled=Notification.permission==="denied"||
-FCM_VAPID_PUBLIC_KEY==="PASTE_FIREBASE_WEB_PUSH_PUBLIC_KEY_HERE";
+FCM_VAPID_PUBLIC_KEY==="PASTE_FIREBASE_WEB_PUSH_PUBLIC_KEY_HERE"||FIREBASE_APP_CHECK_SITE_KEY==="PASTE_FIREBASE_APP_CHECK_SITE_KEY_HERE";
 }
 });
 
