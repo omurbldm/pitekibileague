@@ -835,10 +835,19 @@ function setNotificationMessage(message){
 if(notificationMessage)notificationMessage.textContent=message;
 }
 
+async function getPushAuthToken(){
+if(!chatAuth.currentUser)await signInAnonymously(chatAuth);
+return chatAuth.currentUser.getIdToken();
+}
+
 async function savePushFid(fid){
+const idToken=await getPushAuthToken();
 const response=await fetch("/api/notifications/subscribe",{
 method:"POST",
-headers:{"Content-Type":"application/json"},
+headers:{
+"Content-Type":"application/json",
+"Authorization":"Bearer "+idToken
+},
 body:JSON.stringify({fid})
 });
 if(!response.ok){
@@ -878,9 +887,13 @@ const messaging=getMessaging(app);
 if(!pushListenersAttached){
 onUnregistered(messaging,async fid=>{
 try{
+const idToken=await getPushAuthToken();
 await fetch("/api/notifications/unsubscribe",{
 method:"POST",
-headers:{"Content-Type":"application/json"},
+headers:{
+"Content-Type":"application/json",
+"Authorization":"Bearer "+idToken
+},
 body:JSON.stringify({fid})
 });
 }catch(error){
