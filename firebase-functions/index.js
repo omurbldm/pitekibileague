@@ -17,7 +17,7 @@ function hash(value) {
   return createHash("sha256").update(value).digest("hex");
 }
 
-exports.registerPushToken = onCall({ region: REGION }, async (request) => {
+exports.registerPushToken = onCall({ region: REGION, enforceAppCheck: true }, async (request) => {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "Sign in before registering a device.");
   }
@@ -45,7 +45,7 @@ exports.registerPushToken = onCall({ region: REGION }, async (request) => {
   return { registered: true };
 });
 
-exports.removePushToken = onCall({ region: REGION }, async (request) => {
+exports.removePushToken = onCall({ region: REGION, enforceAppCheck: true }, async (request) => {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "Sign in before removing a device.");
   }
