@@ -450,6 +450,54 @@ text-align:center;
 .videos-modal-header h2{font-size:19px}
 .all-videos-grid{grid-template-columns:1fr}
 }
+
+/* LIVE PUSH NOTIFICATIONS */
+.live-notification-box{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:18px;
+  margin:0 0 22px;
+  padding:17px 19px;
+  background:#141414;
+  border:1px solid #303030;
+  border-left:3px solid #e10600;
+}
+.live-notification-copy{min-width:0}
+.live-notification-copy strong{
+  display:block;
+  color:#fff;
+  font-family:'F1 Bold',Arial,sans-serif;
+  font-size:11px;
+  letter-spacing:1.5px;
+}
+.live-notification-copy p{
+  margin:7px 0 5px;
+  color:#aaa;
+  font-size:12px;
+}
+.live-notification-copy span{
+  color:#777;
+  font-size:10px;
+  line-height:1.5;
+}
+.live-notification-button{
+  flex:0 0 auto;
+  padding:12px 16px;
+  border:0;
+  background:#e10600;
+  color:#fff;
+  font-family:'F1 Bold',Arial,sans-serif;
+  font-size:10px;
+  letter-spacing:1px;
+  cursor:pointer;
+}
+.live-notification-button:hover{background:#b90000}
+.live-notification-button:disabled{opacity:.55;cursor:wait}
+@media(max-width:600px){
+  .live-notification-box{align-items:stretch;flex-direction:column;gap:12px;padding:15px}
+  .live-notification-button{width:100%;padding:13px}
+}
 </style>
 </head>
 
@@ -543,6 +591,15 @@ text-align:center;
 </div>
 
 <p class="section-description">YOUR RACE. YOUR GRID. YOUR LIVE EXPERIENCE.</p>
+
+<div class="live-notification-box">
+  <div class="live-notification-copy">
+    <strong>DON'T MISS THE LIGHTS OUT</strong>
+    <p>Get notified when the race session starts.</p>
+    <span id="notificationMessage" role="status" aria-live="polite">Notifications are optional. You can turn them on here.</span>
+  </div>
+  <button class="live-notification-button" id="enableNotificationsButton" type="button">ENABLE NOTIFICATIONS</button>
+</div>
 
 <div class="live-layout">
 <div class="live-watch-card">
@@ -715,8 +772,9 @@ allowfullscreen>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
-import {getDatabase,ref,set,update,remove,onValue,serverTimestamp,push,query,orderByChild,limitToLast} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-database.js";
+import {getDatabase,ref,get,set,update,remove,onValue,serverTimestamp,push,query,orderByChild,limitToLast} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-database.js";
 import {getAuth,signInWithEmailAndPassword,signInAnonymously,signOut} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import {getMessaging,register as registerMessaging,onRegistered,onUnregistered,onMessage,isSupported} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-messaging.js";
 
 const firebaseConfig={
 apiKey:"AIzaSyCtxBohdFdm9pm6yVlX9KGm5PoCuTpTrc4",
@@ -765,6 +823,159 @@ liveStatus.innerHTML='<span class="status-dot"></span>'+message;
 function updateAdminButton(){
 if(adminActionInProgress)return;
 adminStartButton.textContent=liveSession&&liveSession.status==="running"?"ADMIN: STOP SESSION":"ADMIN: START SESSION";
+}
+
+/* PUSH NOTIFICATIONS */
+const notificationButton=document.getElementById("enableNotificationsButton");
+const notificationMessage=document.getElementById("notificationMessage");
+let pushSetupPromise=null;
+let pushListenersAttached=false;
+
+function setNotificationMessage(message){
+if(notificationMessage)notificationMessage.textContent=message;
+}
+
+async function savePushFid(fid){
+const response=await fetch("/api/notifications/subscribe",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({fid})
+});
+if(!response.ok){
+const result=await response.json().catch(()=>({}));
+throw new Error(result.error||"Could not save this device for notifications.");
+}
+}
+
+async function setupPushNotifications(requestPermission){
+if(pushSetupPromise)return pushSetupPromise;
+
+pushSetupPromise=(async()=>{
+if(!("Notification" in window)||!("serviceWorker" in navigator)){
+throw new Error("This browser does not support web notifications.");
+}
+
+if(!(await isSupported())){
+throw new Error("This browser does not support Firebase push notifications.");
+}
+
+let permission=Notification.permission;
+if(requestPermission){
+permission=await Notification.requestPermission();
+}
+if(permission!=="granted"){
+throw new Error(permission==="denied"?"Notifications are blocked in browser settings.":"Notification permission was not granted.");
+}
+
+const configResponse=await fetch("/api/notifications/config",{cache:"no-store"});
+if(!configResponse.ok)throw new Error("Notification service is not configured yet.");
+const notificationConfig=await configResponse.json();
+if(!notificationConfig.vapidKey)throw new Error("The notification public key has not been configured yet.");
+
+const serviceWorkerRegistration=await navigator.serviceWorker.register("/firebase-messaging-sw.js",{scope:"/"});
+const messaging=getMessaging(app);
+
+if(!pushListenersAttached){
+onUnregistered(messaging,async fid=>{
+try{
+await fetch("/api/notifications/unsubscribe",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({fid})
+});
+}catch(error){
+console.warn("Could not remove inactive push registration:",error);
+}
+});
+
+onMessage(messaging,payload=>{
+const data=payload.data||{};
+if(Notification.permission!=="granted")return;
+const notification=new Notification(data.title||"PIT EKIBI LEAGUE",{
+body:data.body||"The race session has started.",
+icon:"/images/ferrari.png",
+tag:"pit-ekibi-live-session"
+});
+notification.onclick=()=>{
+window.focus();
+window.location.href=data.url||"/#live";
+notification.close();
+};
+});
+pushListenersAttached=true;
+}
+
+const fid=await new Promise((resolve,reject)=>{
+let done=false;
+let unsubscribe=()=>{};
+const timeoutId=window.setTimeout(()=>{
+if(done)return;
+done=true;
+unsubscribe();
+reject(new Error("FCM registration timed out. Please try again."));
+},20000);
+
+unsubscribe=onRegistered(messaging,async installationId=>{
+if(done)return;
+done=true;
+window.clearTimeout(timeoutId);
+unsubscribe();
+try{
+await savePushFid(installationId);
+resolve(installationId);
+}catch(error){
+reject(error);
+}
+});
+
+registerMessaging(messaging,{
+vapidKey:notificationConfig.vapidKey,
+serviceWorkerRegistration
+}).catch(error=>{
+if(done)return;
+done=true;
+window.clearTimeout(timeoutId);
+unsubscribe();
+reject(error);
+});
+});
+
+return fid;
+})();
+
+try{
+return await pushSetupPromise;
+}finally{
+pushSetupPromise=null;
+}
+}
+
+if(notificationButton){
+notificationButton.addEventListener("click",async()=>{
+notificationButton.disabled=true;
+notificationButton.textContent="ENABLING...";
+setNotificationMessage("Connecting this browser to race alerts...");
+try{
+await setupPushNotifications(true);
+notificationButton.textContent="NOTIFICATIONS ON";
+setNotificationMessage("This browser is subscribed to race-start alerts.");
+}catch(error){
+console.error("Push notification setup error:",error);
+notificationButton.textContent="TRY AGAIN";
+setNotificationMessage(error.message||"Notifications could not be enabled.");
+}finally{
+notificationButton.disabled=false;
+}
+});
+
+if("Notification" in window&&Notification.permission==="granted"){
+setupPushNotifications(false).then(()=>{
+notificationButton.textContent="NOTIFICATIONS ON";
+setNotificationMessage("This browser is subscribed to race-start alerts.");
+}).catch(error=>{
+console.warn("Could not refresh push registration:",error);
+});
+}
 }
 
 /* FIREBASE SESSION SYNC */
@@ -844,6 +1055,30 @@ status:"running"
 });
 
 liveReplayMessage.hidden=true;
+
+/* Notify subscribed browsers once for this session. Notification failures must not stop GO LIVE. */
+try{
+const startedSnapshot=await get(liveRef);
+const startedAt=startedSnapshot.val()?.startedAt;
+if(startedAt){
+const idToken=await user.getIdToken();
+const notificationResponse=await fetch("/api/notifications/send-live",{
+method:"POST",
+headers:{
+"Content-Type":"application/json",
+"Authorization":"Bearer "+idToken
+},
+body:JSON.stringify({startedAt})
+});
+if(!notificationResponse.ok){
+const notificationError=await notificationResponse.json().catch(()=>({}));
+console.warn("Live notification send failed:",notificationError.error||notificationResponse.statusText);
+}
+}
+}catch(notificationError){
+console.warn("Live session started, but push notifications could not be sent:",notificationError);
+}
+
 alert("SESSION STARTED!");
 setLiveStatus("SESSION IN PROGRESS","playing");
 }
