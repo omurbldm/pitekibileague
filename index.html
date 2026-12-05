@@ -543,10 +543,6 @@ text-align:center;
 </div>
 
 <p class="section-description">YOUR RACE. YOUR GRID. YOUR LIVE EXPERIENCE.</p>
-<div class="push-notice" style="margin:14px 0 22px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-<button id="enablePushButton" type="button" style="background:#e10600;color:#fff;border:0;padding:12px 18px;font-weight:800;cursor:pointer">🔔 BİLDİRİMLERİ AÇ</button>
-<span id="pushNoticeStatus" style="font-size:12px;color:#aaa">Yayın başladığında bildirim al</span>
-</div>
 
 <div class="live-layout">
 <div class="live-watch-card">
@@ -721,7 +717,6 @@ allowfullscreen>
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
 import {getDatabase,ref,set,update,remove,onValue,serverTimestamp,push,query,orderByChild,limitToLast} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-database.js";
 import {getAuth,signInWithEmailAndPassword,signInAnonymously,signOut} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import {getMessaging,getToken,isSupported} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-messaging.js";
 
 const firebaseConfig={
 apiKey:"AIzaSyCtxBohdFdm9pm6yVlX9KGm5PoCuTpTrc4",
@@ -738,32 +733,6 @@ const app=initializeApp(firebaseConfig);
 const database=getDatabase(app);
 const auth=getAuth(app);
 const liveRef=ref(database,"live");
-
-/* WEB PUSH SUBSCRIPTION */
-const VAPID_PUBLIC_KEY="BDY6CGuXzpJ4qF3lJ4En-gTdF38xNYGpMiqJVu6BxoJH58s8LsOrBcpX9if5a6o-od-IWFu5LEwYkAN_F_1mO4I";
-const enablePushButton=document.getElementById("enablePushButton");
-const pushNoticeStatus=document.getElementById("pushNoticeStatus");
-enablePushButton?.addEventListener("click",async()=>{
- try{
-  if(!("serviceWorker" in navigator)||!(await isSupported())) throw new Error("Bu tarayıcı web bildirimlerini desteklemiyor.");
-  const permission=await Notification.requestPermission();
-  if(permission!=="granted") throw new Error("Bildirim izni verilmedi.");
-  await navigator.serviceWorker.register("/firebase-messaging-sw.js",{scope:"/"});
-  const sw=await navigator.serviceWorker.ready;
-  if(!sw.active) throw new Error("Bildirim servisi henüz aktif değil. Sayfayı yenileyip tekrar dene.");
-  const messaging=getMessaging(app);
-  const token=await getToken(messaging,{vapidKey:VAPID_PUBLIC_KEY,serviceWorkerRegistration:sw});
-  if(!token) throw new Error("Bildirim anahtarı alınamadı.");
-  let user=auth.currentUser;
-  if(!user) user=(await signInAnonymously(auth)).user;
-  await set(ref(database,"pushTokens/"+user.uid),{token,updatedAt:Date.now()});
-  pushNoticeStatus.textContent="Bildirimler açık ✓";
-  enablePushButton.textContent="✓ BİLDİRİMLER AÇIK";
- }catch(error){
-  console.error("Push setup:",error);
-  pushNoticeStatus.textContent=error.message||"Bildirim kurulamadı.";
- }
-});
 const youtubeVideoID="PXrkC6jc7G0";
 const VIDEO_DURATION=7200;
 const SESSION_MAX_DURATION=9000;
